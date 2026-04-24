@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grimório ⚔ RPG Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:      #0d0b0e;
+    --parch:    #f5ede0;
+    --parch2:   #ede0cc;
+    --gold:     #c9902a;
+    --gold2:    #e8b84b;
+    --crimson:  #8b1a1a;
+    --crimson2: #b52a2a;
+    --mist:     #2a2535;
+    --mist2:    #3a3448;
+    --text:     #e8dcc8;
+    --text2:    #a89880;
+    --border:   rgba(201,144,42,0.25);
+    --glow:     rgba(201,144,42,0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--ink);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 17px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* — parchment noise texture via SVG filter — */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(139,26,26,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 80% 90%, rgba(42,37,53,0.9) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.005) 2px, rgba(255,255,255,0.005) 4px);
+    pointer-events: none;
+  }
+
+  /* ── Layout ── */
+  .wrapper { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2.5rem;
+    position: relative;
+  }
+  header::after {
+    content: '';
+    position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%);
+    width: 200px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .logo-rune {
+    font-size: 2.5rem;
+    display: block;
+    margin-bottom: 0.5rem;
+    filter: drop-shadow(0 0 12px rgba(201,144,42,0.6));
+    animation: pulse-rune 4s ease-in-out infinite;
+  }
+  @keyframes pulse-rune {
+    0%,100% { filter: drop-shadow(0 0 12px rgba(201,144,42,0.6)); }
+    50%      { filter: drop-shadow(0 0 22px rgba(201,144,42,0.9)); }
+  }
+
+  h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.4rem, 4vw, 2.1rem);
+    color: var(--gold2);
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 30px rgba(201,144,42,0.4);
+  }
+  .subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    color: var(--text2);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 0.4rem;
+  }
+
+  /* ── Config card ── */
+  .config-card {
+    background: linear-gradient(135deg, rgba(42,37,53,0.9), rgba(22,18,30,0.95));
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+    display: grid;
+    grid-template-columns: 1fr 140px auto;
+    gap: 0.75rem;
+    align-items: end;
+  }
+  .config-card label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    color: var(--text2);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+  .config-card input {
+    width: 100%;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.95rem;
+    padding: 0.5rem 0.75rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .config-card input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px var(--glow);
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #555; display: inline-block; margin-right: 6px;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .status-dot.ok   { background: #4caf72; box-shadow: 0 0 6px #4caf72; }
+  .status-dot.fail { background: var(--crimson2); box-shadow: 0 0 6px var(--crimson2); }
+
+  /* ── Btn ── */
+  .btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.6rem 1.2rem;
+    border: 1px solid var(--gold);
+    background: transparent;
+    color: var(--gold2);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--gold); color: var(--ink); box-shadow: 0 0 12px var(--glow); }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary { background: var(--gold); color: var(--ink); }
+  .btn.primary:hover { background: var(--gold2); box-shadow: 0 0 18px rgba(201,144,42,0.5); }
+  .btn.danger { border-color: var(--crimson); color: var(--crimson2); }
+  .btn.danger:hover { background: var(--crimson); color: var(--parch); }
+  .btn:disabled { opacity: 0.4; pointer-events: none; }
+
+  /* ── Tipo selector ── */
+  .tipos-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.6rem;
+    margin-bottom: 1.75rem;
+  }
+  .tipo-btn {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0.3rem;
+    padding: 0.9rem 0.5rem;
+    background: rgba(42,37,53,0.5);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    text-transform: uppercase;
+  }
+  .tipo-btn .icon { font-size: 1.5rem; }
+  .tipo-btn:hover { border-color: var(--gold); color: var(--gold2); background: rgba(201,144,42,0.08); }
+  .tipo-btn.active {
+    border-color: var(--gold);
+    color: var(--gold2);
+    background: rgba(201,144,42,0.12);
+    box-shadow: inset 0 0 20px rgba(201,144,42,0.08), 0 0 12px rgba(201,144,42,0.1);
+  }
+
+  /* ── Prompt area ── */
+  .prompt-section { margin-bottom: 1.5rem; }
+  .prompt-section label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    color: var(--text2);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  textarea {
+    width: 100%;
+    min-height: 90px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    padding: 0.75rem 1rem;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    line-height: 1.5;
+  }
+  textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 2px var(--glow); }
+  textarea::placeholder { color: rgba(168,152,128,0.4); font-style: italic; }
+
+  /* ── Action row ── */
+  .action-row {
+    display: flex; align-items: center; gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .action-row .spacer { flex: 1; }
+  .save-toggle {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+  }
+  .save-toggle input { display: none; }
+  .toggle-track {
+    width: 34px; height: 18px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    position: relative;
+    transition: background 0.2s;
+  }
+  .save-toggle input:checked + .toggle-track { background: rgba(201,144,42,0.3); border-color: var(--gold); }
+  .toggle-track::after {
+    content: '';
+    position: absolute; top: 2px; left: 2px;
+    width: 12px; height: 12px;
+    background: var(--text2);
+    border-radius: 50%;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .save-toggle input:checked + .toggle-track::after { transform: translateX(16px); background: var(--gold2); }
+
+  /* ── Loading ── */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 2rem;
+    color: var(--text2);
+    font-style: italic;
+  }
+  .loading.visible { display: block; }
+  .loading-rune {
+    font-size: 2rem;
+    display: block;
+    animation: spin-slow 3s linear infinite;
+    margin-bottom: 0.75rem;
+  }
+  @keyframes spin-slow { to { transform: rotate(360deg); } }
+
+  /* ── Result card ── */
+  .result-card {
+    display: none;
+    background: linear-gradient(160deg, rgba(42,37,53,0.95), rgba(18,15,25,0.98));
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    animation: reveal 0.4s ease-out;
+  }
+  .result-card.visible { display: block; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .result-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.5rem;
+    background: rgba(201,144,42,0.08);
+    border-bottom: 1px solid var(--border);
+  }
+  .result-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.05rem;
+    color: var(--gold2);
+  }
+  .result-badge {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text2);
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+  }
+
+  .result-tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.6rem 1.2rem;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+    margin-bottom: -1px;
+  }
+  .tab-btn.active { color: var(--gold2); border-bottom-color: var(--gold); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  .tab-pane { display: none; padding: 1.5rem; }
+  .tab-pane.active { display: block; }
+
+  /* dados JSON renderizados */
+  .dados-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .dado-item { }
+  .dado-item.full { grid-column: 1 / -1; }
+  .dado-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.2rem;
+  }
+  .dado-value {
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.95rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .dado-list { list-style: none; }
+  .dado-list li::before { content: '◆ '; color: var(--gold); font-size: 0.6rem; }
+  .dado-list li { margin-bottom: 0.2rem; }
+  .tag-chip {
+    display: inline-block;
+    font-family: 'Cinzel', serif;
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text2);
+    margin: 0.15rem;
+  }
+  .link-chip {
+    display: inline-block;
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    padding: 0.2rem 0.6rem;
+    background: rgba(201,144,42,0.1);
+    border: 1px solid rgba(201,144,42,0.3);
+    border-radius: 2px;
+    color: var(--gold2);
+    margin: 0.15rem;
+  }
+
+  /* markdown preview */
+  pre.md-preview {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.78rem;
+    color: var(--text2);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 400px;
+    overflow-y: auto;
+    line-height: 1.6;
+  }
+  pre.md-preview::-webkit-scrollbar { width: 4px; }
+  pre.md-preview::-webkit-scrollbar-track { background: transparent; }
+  pre.md-preview::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .copy-row { display: flex; justify-content: flex-end; margin-top: 0.75rem; gap: 0.5rem; }
+
+  /* ── Contexto / sidebar ── */
+  .contexto-section {
+    margin-top: 3rem;
+    border-top: 1px solid var(--border);
+    padding-top: 2rem;
+  }
+  .section-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.85rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    margin-bottom: 1.25rem;
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  .ctx-area {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1rem 1.25rem;
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    color: var(--text2);
+    line-height: 1.7;
+    max-height: 300px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .ctx-empty { font-style: italic; color: rgba(168,152,128,0.4); }
+
+  /* ── Chat rápido ── */
+  .chat-section { margin-top: 3rem; border-top: 1px solid var(--border); padding-top: 2rem; }
+
+  .chat-messages {
+    min-height: 80px;
+    max-height: 350px;
+    overflow-y: auto;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg {
+    padding: 0.6rem 1rem;
+    border-radius: 2px;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    max-width: 85%;
+    animation: msg-in 0.25s ease-out;
+  }
+  @keyframes msg-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+  .msg.user {
+    align-self: flex-end;
+    background: rgba(201,144,42,0.12);
+    border: 1px solid rgba(201,144,42,0.2);
+    color: var(--text);
+  }
+  .msg.assistant {
+    align-self: flex-start;
+    background: rgba(42,37,53,0.8);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .msg.assistant .msg-role {
+    font-family: 'Cinzel', serif;
+    font-size: 0.58rem;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+    display: block;
+  }
+
+  .chat-input-row { display: flex; gap: 0.6rem; }
+  .chat-input-row textarea { min-height: 52px; resize: none; font-size: 0.95rem; }
+
+  /* ── Tokens badge ── */
+  .tokens-bar {
+    display: flex; gap: 1rem; justify-content: flex-end;
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    text-transform: uppercase;
+    margin-top: 0.75rem;
+  }
+  .tokens-bar span { color: var(--gold2); }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 2rem; right: 2rem;
+    background: var(--mist2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.75rem 1.25rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--gold2);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.3s, transform 0.3s;
+    z-index: 100;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: none; }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .tipos-grid { grid-template-columns: repeat(3, 1fr); }
+    .config-card { grid-template-columns: 1fr; }
+    .dados-grid { grid-template-columns: 1fr; }
+  }
+  /* ── Cascata ── */
+  .cascade-section { margin-top: 3rem; border-top: 1px solid var(--border); padding-top: 2rem; }
+
+  .cascade-mode-toggle {
+    display: flex; gap: 0.5rem; margin-bottom: 1.5rem;
+  }
+  .mode-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.5rem 1.1rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  .mode-btn.active { border-color: var(--gold); color: var(--gold2); background: rgba(201,144,42,0.1); }
+
+  /* Pipeline visual */
+  .pipeline {
+    display: none;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 1.25rem 0;
+  }
+  .pipeline.visible { display: flex; }
+
+  .pipe-step {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    transition: all 0.3s;
+    opacity: 0.4;
+  }
+  .pipe-step.waiting  { opacity: 0.4; }
+  .pipe-step.gerando  { opacity: 1; border-color: var(--gold); box-shadow: 0 0 10px rgba(201,144,42,0.15); animation: pipe-pulse 1.2s ease-in-out infinite; }
+  .pipe-step.pronto   { opacity: 1; border-color: rgba(76,175,114,0.5); }
+  .pipe-step.erro     { opacity: 1; border-color: rgba(181,42,42,0.5); }
+  @keyframes pipe-pulse { 0%,100%{box-shadow:0 0 8px rgba(201,144,42,0.15)} 50%{box-shadow:0 0 20px rgba(201,144,42,0.35)} }
+
+  .pipe-icon { font-size: 1.2rem; min-width: 1.5rem; text-align: center; }
+  .pipe-info { flex: 1; }
+  .pipe-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+  .pipe-name { font-size: 0.9rem; color: var(--text); margin-top: 0.1rem; }
+  .pipe-status {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+  .pipe-step.gerando .pipe-status { color: var(--gold2); }
+  .pipe-step.pronto  .pipe-status { color: #4caf72; }
+  .pipe-step.erro    .pipe-status { color: var(--crimson2); }
+
+  .pipe-connector {
+    width: 1px; height: 12px;
+    background: linear-gradient(to bottom, var(--border), transparent);
+    margin-left: 1.75rem;
+  }
+
+  /* Cards de resultado da cascata */
+  .cascade-results {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .cascade-card {
+    background: linear-gradient(135deg, rgba(42,37,53,0.9), rgba(18,15,25,0.95));
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    animation: reveal 0.35s ease-out;
+  }
+  .cascade-card-header {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.75rem 1.1rem;
+    background: rgba(201,144,42,0.06);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .cascade-card-header:hover { background: rgba(201,144,42,0.1); }
+  .cascade-card-tipo {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text2);
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    padding: 0.15rem 0.45rem;
+    border-radius: 2px;
+  }
+  .cascade-card-nome {
+    font-family: 'Cinzel', serif;
+    font-size: 0.95rem;
+    color: var(--gold2);
+    flex: 1;
+  }
+  .cascade-card-chevron { color: var(--text2); font-size: 0.7rem; transition: transform 0.2s; }
+  .cascade-card.open .cascade-card-chevron { transform: rotate(180deg); }
+  .cascade-card-body { display: none; padding: 1rem 1.1rem; }
+  .cascade-card.open .cascade-card-body { display: block; }
+
+  .cascade-summary {
+    background: rgba(0,0,0,0.2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1rem 1.25rem;
+    margin-top: 1rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--text2);
+    display: flex; gap: 2rem; flex-wrap: wrap;
+  }
+  .cascade-summary span { color: var(--gold2); }
+
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <span class="logo-rune">⚔</span>
+    <h1>Grimório RPG</h1>
+    <p class="subtitle">Assistente de Criação de Campanha</p>
+  </header>
+
+  <!-- Config -->
+  <div class="config-card">
+    <div>
+      <label>Chave do Obsidian</label>
+      <input type="password" id="obsKey" placeholder="sua-chave-api-local-rest">
+    </div>
+    <div>
+      <label>Porta</label>
+      <input type="text" id="obsPort" value="27124" placeholder="27124">
+    </div>
+    <button class="btn" onclick="testarConexao()">
+      <span class="status-dot" id="statusDot"></span>Testar
+    </button>
+  </div>
+
+  <!-- Tipo selector -->
+  <div class="tipos-grid">
+    <button class="tipo-btn active" data-tipo="npc" onclick="selectTipo('npc', this)">
+      <span class="icon">🧑</span>NPC
+    </button>
+    <button class="tipo-btn" data-tipo="local" onclick="selectTipo('local', this)">
+      <span class="icon">🗺️</span>Local
+    </button>
+    <button class="tipo-btn" data-tipo="fracao" onclick="selectTipo('fracao', this)">
+      <span class="icon">⚔️</span>Facção
+    </button>
+    <button class="tipo-btn" data-tipo="sessao" onclick="selectTipo('sessao', this)">
+      <span class="icon">📅</span>Sessão
+    </button>
+    <button class="tipo-btn" data-tipo="item" onclick="selectTipo('item', this)">
+      <span class="icon">🗡️</span>Item
+    </button>
+  </div>
+
+  <!-- Prompt -->
+  <div class="prompt-section">
+    <label id="promptLabel">Descreva o NPC que deseja criar</label>
+    <textarea id="promptInput" placeholder="Ex: Um velho ferreiro anão que guarda um segredo sombrio sobre a queda da cidade..."></textarea>
+  </div>
+
+  <!-- Actions -->
+  <div class="action-row">
+    <label class="save-toggle">
+      <input type="checkbox" id="salvarToggle" checked>
+      <span class="toggle-track"></span>
+      Salvar no Obsidian
+    </label>
+    <div class="spacer"></div>
+    <div class="cascade-mode-toggle">
+      <button class="mode-btn active" id="modoSimples" onclick="setModo('simples')">✦ Simples</button>
+      <button class="mode-btn" id="modoCascata" onclick="setModo('cascata')">🌊 Cascata</button>
+    </div>
+    <button class="btn primary" id="gerarBtn" onclick="acaoGerar()">✦ Invocar</button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <span class="loading-rune">᚛</span>
+    <p>Os grimórios estão sendo consultados...</p>
+  </div>
+
+  <!-- Result -->
+  <div class="result-card" id="resultCard">
+    <div class="result-header">
+      <span class="result-title" id="resultTitle">—</span>
+      <span class="result-badge" id="resultBadge">npc</span>
+    </div>
+    <div class="result-tabs">
+      <button class="tab-btn active" onclick="switchTab('dados', this)">Ficha</button>
+      <button class="tab-btn" onclick="switchTab('markdown', this)">Markdown</button>
+    </div>
+    <div class="tab-pane active" id="tab-dados"></div>
+    <div class="tab-pane" id="tab-markdown">
+      <pre class="md-preview" id="mdPreview"></pre>
+      <div class="copy-row">
+        <button class="btn" onclick="copyMd()">Copiar</button>
+      </div>
+    </div>
+    <div class="tokens-bar" id="tokensBar"></div>
+  </div>
+
+  <!-- Cascata -->
+  <div class="cascade-section" id="cascadeSection" style="display:none">
+    <div class="section-title">🌊 Geração em Cascata</div>
+
+    <!-- Pipeline de progresso -->
+    <div class="pipeline" id="pipeline"></div>
+
+    <!-- Cards de resultado -->
+    <div class="cascade-results" id="cascadeResults"></div>
+
+    <!-- Resumo final -->
+    <div class="cascade-summary" id="cascadeSummary" style="display:none">
+      Entidades criadas: <span id="csTotal">0</span>
+      &nbsp;·&nbsp; Tokens entrada: <span id="csTokIn">—</span>
+      &nbsp;·&nbsp; Tokens saída: <span id="csTokOut">—</span>
+    </div>
+  </div>
+
+  <!-- Contexto -->
+  <div class="contexto-section">
+    <div class="section-title">🧠 Contexto da Campanha</div>
+    <div class="ctx-area" id="ctxArea">
+      <span class="ctx-empty">Carregue o contexto conectando ao Obsidian...</span>
+    </div>
+    <div style="display:flex; gap:0.5rem; margin-top:0.75rem; justify-content:flex-end;">
+      <button class="btn" onclick="carregarContexto()">↻ Atualizar</button>
+    </div>
+  </div>
+
+  <!-- Chat rápido -->
+  <div class="chat-section">
+    <div class="section-title">💬 Chat com o Narrador</div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg assistant">
+        <span class="msg-role">Narrador</span>
+        Saudações, aventureiro. Posso ajudar a expandir sua campanha, criar conexões entre entidades, ou responder questões de lore. Como posso ser útil?
+      </div>
+    </div>
+    <div class="chat-input-row">
+      <textarea id="chatInput" placeholder="Como o NPC X conhece a facção Y?" onkeydown="chatEnter(event)"></textarea>
+      <button class="btn primary" onclick="enviarChat()" style="align-self:flex-end;">Enviar</button>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '';
+let tipoAtual = 'npc';
+let chatHistory = [];
+let ultimoMd = '';
+
+const PLACEHOLDERS = {
+  npc:    'Ex: Um espião élfico que trabalha para duas facções ao mesmo tempo...',
+  local:  'Ex: Uma biblioteca subterrânea proibida cheia de armadilhas mágicas...',
+  fracao: 'Ex: Uma ordem secreta de cavaleiros que adoram um deus esquecido...',
+  sessao: 'Ex: Os jogadores descobriram que o rei estava morto há semanas mas seu corpo continuava governando...',
+  item:   'Ex: Uma espada que sussurra os nomes dos que foram mortos com ela...'
+};
+const LABELS = {
+  npc:    'Descreva o NPC que deseja criar',
+  local:  'Descreva o local que deseja criar',
+  fracao: 'Descreva a facção que deseja criar',
+  sessao: 'Descreva o que aconteceu na sessão',
+  item:   'Descreva o item ou artefato que deseja criar'
+};
+
+function selectTipo(tipo, el) {
+  tipoAtual = tipo;
+  document.querySelectorAll('.tipo-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('promptLabel').textContent = LABELS[tipo];
+  document.getElementById('promptInput').placeholder = PLACEHOLDERS[tipo];
+}
+
+function getHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'x-obsidian-key': document.getElementById('obsKey').value,
+    'x-obsidian-port': document.getElementById('obsPort').value
+  };
+}
+
+async function testarConexao() {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot';
+  try {
+    const r = await fetch(`${API}/obsidian/`, { headers: getHeaders() });
+    const d = await r.json();
+    dot.className = d.ok ? 'status-dot ok' : 'status-dot fail';
+    toast(d.ok ? '✅ Obsidian conectado!' : '❌ Falha na conexão');
+    if (d.ok) carregarContexto();
+  } catch(e) {
+    dot.className = 'status-dot fail';
+    toast('❌ Servidor inacessível');
+  }
+}
+
+async function gerarConteudo() {
+  const prompt = document.getElementById('promptInput').value.trim();
+  const salvar = document.getElementById('salvarToggle').checked;
+
+  if (!document.getElementById('obsKey').value) {
+    toast('⚠️ Configure a chave do Obsidian');
+    return;
+  }
+
+  document.getElementById('loading').classList.add('visible');
+  document.getElementById('resultCard').classList.remove('visible');
+  document.getElementById('gerarBtn').disabled = true;
+
+  try {
+    const r = await fetch(`${API}/api/gerar/${tipoAtual}`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ prompt, salvar })
+    });
+
+    const d = await r.json();
+
+    if (!r.ok) {
+      toast(`❌ ${d.error || 'Erro ao gerar'}`);
+      return;
+    }
+
+    renderResultado(d);
+    if (salvar) { toast('📝 Nota salva no Obsidian!'); carregarContexto(); }
+    else toast('✨ Conteúdo gerado!');
+
+  } catch(e) {
+    toast(`❌ ${e.message}`);
+  } finally {
+    document.getElementById('loading').classList.remove('visible');
+    document.getElementById('gerarBtn').disabled = false;
+  }
+}
+
+function renderResultado(d) {
+  const { dados, markdown, tokens } = d;
+  ultimoMd = markdown;
+
+  document.getElementById('resultTitle').textContent = dados.nome || dados.titulo || '—';
+  document.getElementById('resultBadge').textContent = tipoAtual;
+
+  // Tokens
+  if (tokens) {
+    document.getElementById('tokensBar').innerHTML =
+      `Tokens: entrada <span>${tokens.entrada}</span> · saída <span>${tokens.saida}</span>`;
+  }
+
+  // Tab dados
+  const tabDados = document.getElementById('tab-dados');
+  tabDados.innerHTML = renderDados(dados, tipoAtual);
+
+  // Tab markdown
+  document.getElementById('mdPreview').textContent = markdown;
+
+  // Mostrar
+  document.getElementById('resultCard').classList.add('visible');
+  switchTab('dados', document.querySelector('.tab-btn'));
+}
+
+function renderDados(d, tipo) {
+  const field = (label, val, full=false) => {
+    if (!val) return '';
+    const cls = full ? 'dado-item full' : 'dado-item';
+    return `<div class="${cls}"><div class="dado-label">${label}</div><div class="dado-value">${val}</div></div>`;
+  };
+  const list = (label, arr, full=false) => {
+    if (!arr || !arr.length) return '';
+    const cls = full ? 'dado-item full' : 'dado-item';
+    return `<div class="${cls}"><div class="dado-label">${label}</div><ul class="dado-list">${arr.map(i => `<li>${i}</li>`).join('')}</ul></div>`;
+  };
+  const links = (label, arr) => {
+    if (!arr || !arr.length) return '';
+    return `<div class="dado-item full"><div class="dado-label">${label}</div><div>${arr.map(r => `<span class="link-chip">[[${r}]]</span>`).join('')}</div></div>`;
+  };
+  const tags = (arr) => {
+    if (!arr || !arr.length) return '';
+    return `<div class="dado-item full"><div>${arr.map(t => `<span class="tag-chip">#${t}</span>`).join('')}</div></div>`;
+  };
+
+  let html = '<div class="dados-grid">';
+
+  if (tipo === 'npc') {
+    html += field('Raça', d.raca) + field('Classe', d.classe) + field('Idade', d.idade) + field('Título', d.titulo);
+    html += field('Aparência', d.aparencia, true) + field('Personalidade', d.personalidade, true);
+    html += field('Motivação', d.motivacao, true) + field('Segredo', `🔒 ${d.segredo}`, true);
+    html += list('Ganchos de Plot', d.ganchos, true);
+    html += links('Relacionamentos', d.relacionamentos);
+  } else if (tipo === 'local') {
+    html += field('Tipo', d.tipo) + field('Região', d.regiao);
+    html += field('Descrição', d.descricao, true) + field('História', d.historia, true);
+    html += list('Perigos', d.perigos, true) + field('Tesouro', d.tesouro, true);
+    html += links('NPCs Presentes', d.pncs_presentes);
+    html += links('Conexões', d.relacionamentos);
+  } else if (tipo === 'fracao') {
+    html += field('Tipo', d.tipo) + field('Relação com Grupo', d.relacao_grupo);
+    html += field('Lema', `"${d.lema}"`, true) + field('Objetivo', d.objetivo, true);
+    html += field('Métodos', d.metodos, true) + field('Recursos', d.recursos, true);
+    html += field('Líder', `[[${d.lider}]]`) + field('Base', `[[${d.base}]]`);
+    html += links('Membros Notáveis', d.membros_notaveis);
+    html += links('Alianças/Rivalidades', d.relacionamentos);
+  } else if (tipo === 'sessao') {
+    html += field('Número', d.numero) + field('Título', d.titulo);
+    html += field('Resumo', d.resumo, true);
+    html += list('Decisões', d.decisoes, true) + list('Revelações', d.revelacoes, true);
+    html += list('Consequências', d.consequencias, true) + list('Ganchos', d.proximos_ganchos, true);
+    html += links('Personagens', d.personagens_envolvidos);
+    html += links('Locais', d.locais_visitados);
+  } else if (tipo === 'item') {
+    html += field('Tipo', d.tipo) + field('Raridade', d.raridade);
+    html += field('Aparência', d.aparencia, true) + field('História', d.historia, true);
+    html += list('Propriedades', d.propriedades, true);
+    html += field('Maldição', `⚠️ ${d.maldicao || d.maldição}`, true);
+    html += field('Portador Atual', `[[${d.portador_atual}]]`);
+    html += links('Conexões', d.relacionamentos);
+  }
+
+  html += tags(d.tags);
+  html += '</div>';
+  return html;
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  if (el) { document.querySelectorAll('.tab-btn').forEach(b => { if(b.textContent.toLowerCase().includes(tab.slice(0,4))) b.classList.add('active'); }); }
+}
+
+function copyMd() {
+  navigator.clipboard.writeText(ultimoMd).then(() => toast('📋 Copiado!'));
+}
+
+async function carregarContexto() {
+  try {
+    const r = await fetch(`${API}/obsidian/`, { headers: getHeaders() });
+    if (!r.ok) return;
+    // Tenta buscar o arquivo de contexto via endpoint genérico
+    const ctx = await fetch(`${API}/obsidian/vault/RPG%2F_contexto_campanha.md`, { headers: getHeaders() });
+    if (ctx.ok) {
+      const txt = await ctx.text();
+      document.getElementById('ctxArea').textContent = txt;
+    }
+  } catch(e) { /* silencia */ }
+}
+
+// ── Chat ──
+async function enviarChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  appendMsg('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  input.value = '';
+
+  const typingEl = appendMsg('assistant', '...');
+
+  try {
+    const r = await fetch(`${API}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: chatHistory,
+        system: 'Você é um narrador de RPG de fantasia épica. Ajude a expandir a campanha, criar conexões entre personagens e locais, e aprofundar o lore. Seja criativo e coerente com o contexto fornecido.',
+        max_tokens: 800,
+        obsidianKey: document.getElementById('obsKey').value,
+        obsidianPort: document.getElementById('obsPort').value
+      })
+    });
+
+    const d = await r.json();
+    const reply = d.choices?.[0]?.message?.content || 'Sem resposta.';
+    chatHistory.push({ role: 'assistant', content: reply });
+    typingEl.querySelector('.msg-body').textContent = reply;
+
+  } catch(e) {
+    typingEl.querySelector('.msg-body').textContent = `Erro: ${e.message}`;
+  }
+}
+
+function appendMsg(role, text) {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  if (role === 'assistant') div.innerHTML = `<span class="msg-role">Narrador</span><span class="msg-body">${text}</span>`;
+  else div.innerHTML = `<span class="msg-body">${text}</span>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function chatEnter(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarChat(); }
+}
+
+// ── Modo ──
+let modoAtual = 'simples';
+function setModo(modo) {
+  modoAtual = modo;
+  document.getElementById('modoSimples').classList.toggle('active', modo === 'simples');
+  document.getElementById('modoCascata').classList.toggle('active', modo === 'cascata');
+  document.getElementById('gerarBtn').textContent = modo === 'cascata' ? '🌊 Invocar Cascata' : '✦ Invocar';
+}
+
+function acaoGerar() {
+  if (modoAtual === 'cascata') iniciarCascata();
+  else gerarConteudo();
+}
+
+// ── Cascata ──
+const TIPO_ICONS = { npc:'🧑', local:'🗺️', fracao:'⚔️', sessao:'📅', item:'🗡️' };
+const TIPO_LABELS = { npc:'NPC', local:'Local', fracao:'Facção', sessao:'Sessão', item:'Item' };
+const PLANOS_FRONT = {
+  npc:    ['npc','local','fracao','item'],
+  local:  ['local','npc','npc','item'],
+  fracao: ['fracao','npc','npc','local'],
+  sessao: ['sessao','npc','local','item'],
+  item:   ['item','npc','local','fracao'],
+};
+
+let cascataTokIn = 0, cascataTokOut = 0;
+
+async function iniciarCascata() {
+  const prompt = document.getElementById('promptInput').value.trim();
+  const salvar = document.getElementById('salvarToggle').checked;
+
+  if (!document.getElementById('obsKey').value) { toast('⚠️ Configure a chave do Obsidian'); return; }
+
+  const tipos = PLANOS_FRONT[tipoAtual] || [tipoAtual];
+
+  // Reset UI
+  cascataTokIn = 0; cascataTokOut = 0;
+  document.getElementById('cascadeSection').style.display = 'block';
+  document.getElementById('cascadeResults').innerHTML = '';
+  document.getElementById('cascadeSummary').style.display = 'none';
+  document.getElementById('resultCard').classList.remove('visible');
+
+  // Monta pipeline visual
+  const pipeline = document.getElementById('pipeline');
+  pipeline.innerHTML = '';
+  pipeline.classList.add('visible');
+  tipos.forEach((t, i) => {
+    if (i > 0) pipeline.insertAdjacentHTML('beforeend', `<div class="pipe-connector"></div>`);
+    pipeline.insertAdjacentHTML('beforeend', `
+      <div class="pipe-step waiting" id="pipe_${i}">
+        <span class="pipe-icon">${TIPO_ICONS[t]}</span>
+        <div class="pipe-info">
+          <div class="pipe-label">${i === 0 ? 'Entidade raiz' : `Derivada ${i}`} · ${TIPO_LABELS[t]}</div>
+          <div class="pipe-name" id="pipename_${i}">Aguardando...</div>
+        </div>
+        <span class="pipe-status" id="pipestatus_${i}">—</span>
+      </div>`);
+  });
+
+  document.getElementById('gerarBtn').disabled = true;
+
+  try {
+    const response = await fetch(`${API}/api/cascata`, {
+      method: 'POST',
+      headers: { ...getHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo: tipoAtual, prompt, salvar })
+    });
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const linhas = buffer.split('\n');
+      buffer = linhas.pop(); // guarda linha incompleta
+
+      let eventoAtual = '';
+      for (const linha of linhas) {
+        if (linha.startsWith('event: ')) eventoAtual = linha.slice(7).trim();
+        if (linha.startsWith('data: ')) {
+          try {
+            const d = JSON.parse(linha.slice(6));
+            handleSSE(eventoAtual, d);
+          } catch(e) {}
+        }
+      }
+    }
+  } catch(e) {
+    toast(`❌ ${e.message}`);
+  } finally {
+    document.getElementById('gerarBtn').disabled = false;
+  }
+}
+
+function handleSSE(evento, d) {
+  if (evento === 'progresso') {
+    const step = document.getElementById(`pipe_${d.index}`);
+    if (step) {
+      step.className = 'pipe-step gerando';
+      document.getElementById(`pipestatus_${d.index}`).textContent = 'gerando...';
+      document.getElementById(`pipename_${d.index}`).textContent = d.label;
+    }
+  }
+
+  if (evento === 'entidade') {
+    const step = document.getElementById(`pipe_${d.index}`);
+    const nome = d.dadosJSON?.nome || d.dadosJSON?.titulo || '—';
+    if (step) {
+      step.className = 'pipe-step pronto';
+      document.getElementById(`pipestatus_${d.index}`).textContent = '✓ pronto';
+      document.getElementById(`pipename_${d.index}`).textContent = nome;
+    }
+    // Adiciona card colapsável
+    adicionarCascadeCard(d);
+    // Acumula tokens (estimativa por entidade)
+    cascataTokIn  += 600;
+    cascataTokOut += 300;
+  }
+
+  if (evento === 'erro_parcial') {
+    const step = document.getElementById(`pipe_${d.index}`);
+    if (step) {
+      step.className = 'pipe-step erro';
+      document.getElementById(`pipestatus_${d.index}`).textContent = '✗ erro';
+    }
+  }
+
+  if (evento === 'fim') {
+    const total = document.getElementById('cascadeResults').children.length;
+    document.getElementById('csTotal').textContent = total;
+    document.getElementById('csTokIn').textContent = cascataTokIn;
+    document.getElementById('csTokOut').textContent = cascataTokOut;
+    document.getElementById('cascadeSummary').style.display = 'flex';
+    toast(`✨ Cascata concluída! ${total} entidades criadas.`);
+    carregarContexto();
+  }
+
+  if (evento === 'erro') {
+    toast(`❌ ${d.mensagem}`);
+  }
+}
+
+function adicionarCascadeCard(d) {
+  const nome  = d.dadosJSON?.nome || d.dadosJSON?.titulo || '—';
+  const icon  = TIPO_ICONS[d.tipo] || '✦';
+  const label = TIPO_LABELS[d.tipo] || d.tipo;
+  const id    = `ccard_${d.index}`;
+
+  const container = document.getElementById('cascadeResults');
+  const div = document.createElement('div');
+  div.className = 'cascade-card';
+  div.id = id;
+  div.innerHTML = `
+    <div class="cascade-card-header" onclick="toggleCascadeCard('${id}')">
+      <span>${icon}</span>
+      <span class="cascade-card-tipo">${label}</span>
+      <span class="cascade-card-nome">${nome}</span>
+      <span class="cascade-card-chevron">▼</span>
+    </div>
+    <div class="cascade-card-body">
+      <div class="dados-grid">${renderDados(d.dadosJSON, d.tipo)}</div>
+      <div style="margin-top:0.75rem; display:flex; gap:0.5rem; justify-content:flex-end;">
+        <button class="btn" onclick="verMarkdownCascata(${d.index})">Ver Markdown</button>
+      </div>
+    </div>`;
+
+  // Guarda markdown para acesso posterior
+  div.dataset.markdown = d.markdown || '';
+  container.appendChild(div);
+}
+
+function toggleCascadeCard(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+function verMarkdownCascata(index) {
+  const card = document.getElementById(`ccard_${index}`);
+  if (!card) return;
+  const md = card.dataset.markdown;
+  document.getElementById('mdPreview').textContent = md;
+  ultimoMd = md;
+  // Abre result card na aba markdown
+  document.getElementById('resultCard').classList.add('visible');
+  switchTab('markdown', null);
+  document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+
+function toast(msg, dur=2800) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// ── Init ──
+window.addEventListener('load', async () => {
+  try {
+    const r = await fetch(`${API}/config`);
+    const cfg = await r.json();
+    if (cfg.obsidianKey) document.getElementById('obsKey').value = cfg.obsidianKey;
+    if (cfg.port) document.getElementById('obsPort').value = cfg.port;
+  } catch(e) {}
+});
+</script>
+</body>
+</html>
